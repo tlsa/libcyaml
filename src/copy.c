@@ -537,6 +537,8 @@ static cyaml_err_t cyaml__clone_value(
 		ctx->state->sequence.count = seq_count;
 		err = cyaml__data_handle_pointer(ctx, schema, &data, &copy);
 		if (err != CYAML_OK) {
+			/* Don't leave the sequence state on the stack. */
+			cyaml__stack_pop(ctx);
 			return err;
 		}
 		err = cyaml__write_sequence_count(ctx, schema, seq_count);
