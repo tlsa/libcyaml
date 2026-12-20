@@ -6880,6 +6880,188 @@ static bool test_copy_mapping_with_optional_mapping_supplied(
 }
 
 /**
+ * Test copying a mapping with optional fixed sequence pointer missing.
+ *
+ * \param[in]  report  The test report context.
+ * \param[in]  config  The CYAML config to use for the test.
+ * \return true if test passes, false otherwise.
+ */
+static bool test_copy_mapping_with_optional_sequence_fixed_missing(
+		ttest_report_ctx_t *report,
+		const cyaml_config_t *config)
+{
+	struct target_struct {
+		char *str;
+		unsigned *seq;
+	} data = {
+		.str = (char *) "Hello",
+		.seq = NULL,
+	};
+	static const unsigned char yaml[] =
+		"str: Hello\n";
+	struct target_struct *data_tgt = NULL;
+	struct target_struct *data_cpy = NULL;
+	struct target_struct data_cpy2 = { 0 };
+	struct target_struct *data_cpy2_ptr = &data_cpy2;
+	static const struct cyaml_schema_value entry_schema = {
+		CYAML_VALUE_UINT(CYAML_FLAG_DEFAULT, unsigned),
+	};
+	static const struct cyaml_schema_field mapping_schema[] = {
+		CYAML_FIELD_STRING_PTR("str", CYAML_FLAG_POINTER,
+				struct target_struct, str, 0, CYAML_UNLIMITED),
+		CYAML_FIELD_SEQUENCE_FIXED("seq",
+				CYAML_FLAG_POINTER | CYAML_FLAG_OPTIONAL,
+				struct target_struct, seq, &entry_schema, 4),
+		CYAML_FIELD_END
+	};
+	static const struct cyaml_schema_value top_schema = {
+		CYAML_VALUE_MAPPING(CYAML_FLAG_POINTER,
+				struct target_struct, mapping_schema),
+	};
+	static const struct cyaml_schema_value top_schema2 = {
+		CYAML_VALUE_MAPPING(CYAML_FLAG_DEFAULT,
+				struct target_struct, mapping_schema),
+	};
+	test_data_t td = {
+		.data = (cyaml_data_t **) &data_tgt,
+		.copy = (cyaml_data_t **) &data_cpy,
+		.copy2 = (cyaml_data_t *) &data_cpy2,
+		.config = config,
+		.schema = &top_schema,
+		.schema2 = &top_schema2,
+	};
+	cyaml_err_t err;
+	ttest_ctx_t tc;
+
+	if (!ttest_start(report, __func__, cyaml_cleanup, &td, &tc)) {
+		return true;
+	}
+
+	err = cyaml_load_data(yaml, YAML_LEN(yaml), config, &top_schema,
+			(cyaml_data_t **) &data_tgt, NULL);
+	if (err != CYAML_OK) {
+		return ttest_fail(&tc, cyaml_strerror(err));
+	}
+
+	err = cyaml_copy(config, &top_schema,
+			(cyaml_data_t  *)  data_tgt, 0,
+			(cyaml_data_t **) &data_cpy);
+	if (err != CYAML_OK) {
+		return ttest_fail(&tc, cyaml_strerror(err));
+	}
+
+	if (strcmp(data_cpy->str, data.str) != 0) {
+		return ttest_fail(&tc, "Incorrect value for entry str: "
+				"Expected: %s, got: %s",
+				data.str, data_cpy->str);
+	}
+
+	if (data_cpy->seq != NULL) {
+		return ttest_fail(&tc, "Missing field seq found");
+	}
+
+	err = cyaml_copy(config, &top_schema2,
+			(cyaml_data_t  *)  data_tgt, 0,
+			(cyaml_data_t **) &data_cpy2_ptr);
+	if (err != CYAML_OK) {
+		return ttest_fail(&tc, cyaml_strerror(err));
+	}
+
+	if (strcmp(data_cpy2.str, data.str) != 0) {
+		return ttest_fail(&tc, "Incorrect value for entry str: "
+				"Expected: %s, got: %s",
+				data.str, data_cpy2.str);
+	}
+
+	if (data_cpy2.seq != NULL) {
+		return ttest_fail(&tc, "Missing field seq found");
+	}
+
+	return ttest_pass(&tc);
+}
+
+/**
+ * Test copying a mapping with optional fixed sequence pointer missing.
+ *
+ * \param[in]  report  The test report context.
+ * \param[in]  config  The CYAML config to use for the test.
+ * \return true if test passes, false otherwise.
+ */
+static bool test_copy_mapping_with_optional_sequence_fixed_missing_2(
+		ttest_report_ctx_t *report,
+		const cyaml_config_t *config)
+{
+	struct target_struct {
+		uintptr_t *seq;
+		char *str;
+	} data = {
+		.seq = NULL,
+		.str = (char *) "Hello",
+	};
+	static const unsigned char yaml[] =
+		"str: Hello\n";
+	struct target_struct *data_tgt = NULL;
+	struct target_struct *data_cpy = NULL;
+	static const struct cyaml_schema_value entry_schema = {
+		CYAML_VALUE_UINT(CYAML_FLAG_DEFAULT, uintptr_t),
+	};
+	static const struct cyaml_schema_field mapping_schema[] = {
+		CYAML_FIELD_STRING_PTR("str", CYAML_FLAG_POINTER,
+				struct target_struct, str, 0, CYAML_UNLIMITED),
+		CYAML_FIELD_SEQUENCE_FIXED("seq",
+				CYAML_FLAG_POINTER | CYAML_FLAG_OPTIONAL,
+				struct target_struct, seq, &entry_schema, 2),
+		CYAML_FIELD_END
+	};
+	static const struct cyaml_schema_value top_schema = {
+		CYAML_VALUE_MAPPING(CYAML_FLAG_POINTER,
+				struct target_struct, mapping_schema),
+	};
+	test_data_t td = {
+		.data = (cyaml_data_t **) &data_tgt,
+		.copy = (cyaml_data_t **) &data_cpy,
+		.config = config,
+		.schema = &top_schema,
+	};
+	cyaml_err_t err;
+	ttest_ctx_t tc;
+
+	if (!ttest_start(report, __func__, cyaml_cleanup, &td, &tc)) {
+		return true;
+	}
+
+	err = cyaml_load_data(yaml, YAML_LEN(yaml), config, &top_schema,
+			(cyaml_data_t **) &data_tgt, NULL);
+	if (err != CYAML_OK) {
+		return ttest_fail(&tc, cyaml_strerror(err));
+	}
+
+	err = cyaml_copy(config, &top_schema,
+			(cyaml_data_t  *)  data_tgt, 0,
+			(cyaml_data_t **) &data_cpy);
+	if (err != CYAML_OK) {
+		return ttest_fail(&tc, cyaml_strerror(err));
+	}
+
+	if (data_cpy->str == data_tgt->str) {
+		data_cpy->str = NULL;
+		return ttest_fail(&tc, "Copy of entry str aliases source");
+	}
+
+	if (strcmp(data_cpy->str, data.str) != 0) {
+		return ttest_fail(&tc, "Incorrect value for entry str: "
+				"Expected: %s, got: %s",
+				data.str, data_cpy->str);
+	}
+
+	if (data_cpy->seq != NULL) {
+		return ttest_fail(&tc, "Missing field seq found");
+	}
+
+	return ttest_pass(&tc);
+}
+
+/**
  * Test copying a mapping with only optional fields.
  *
  * \param[in]  report  The test report context.
@@ -8505,6 +8687,8 @@ bool copy_tests(
 	pass &= test_copy_schema_sequence_entry_count_member(rc, &config);
 	pass &= test_copy_mapping_with_optional_mapping_missing(rc, &config);
 	pass &= test_copy_mapping_with_optional_mapping_supplied(rc, &config);
+	pass &= test_copy_mapping_with_optional_sequence_fixed_missing(rc, &config);
+	pass &= test_copy_mapping_with_optional_sequence_fixed_missing_2(rc, &config);
 
 	ttest_heading(rc, "Copy tests: case sensitivity");
 
